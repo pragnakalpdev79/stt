@@ -30,6 +30,8 @@ class Hear:
             )
             print("stream object intiated")
             while True:
+                # late = stream.get_input_latency()
+                # print(late)
                 data = stream.read(chunk, exception_on_overflow=True)
                 if not data:
                     logger.warning("============== StreamingService Mic output empty. Stream ended.==============")
