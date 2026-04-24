@@ -118,7 +118,7 @@ class AudioConsumer(AsyncWebsocketConsumer):
                         self.dg_task.cancel()
                 elif mode == 'start_mic':
                     logger.info("Starting Device mic")
-                    self.dg_task = asyncio.create_task(FluxService.deepgram_processor(ws=self))
+                    #self.dg_task = asyncio.create_task(FluxService.deepgram_processor(ws=self))
                     print(self.dg_task)
                     self.mic_task = asyncio.create_task(self.stream_mic())
                     print(self.mic_task)
@@ -140,7 +140,7 @@ class AudioConsumer(AsyncWebsocketConsumer):
             logger.info("===In mic stream,stream starting===")
             print("===In mic stream,stream starting===")
             async for chunk in Hear.stream_chunk():
-                print("stuck")
+                print(chunk)
                 try:
                     #print("chunk",chunk[0])
                     self.audio_queue.put_nowait(chunk)
