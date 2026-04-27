@@ -79,6 +79,7 @@ MAX_QUEUE_DEPTH   = 500
 #=============================================================================
 # 1. Audio Consumer
 class AudioConsumer(AsyncWebsocketConsumer):
+    hear = Hear()
     transcript = ""
     #-----------------------------------------
     # 1.1 Audio Consumer connecting
@@ -118,16 +119,24 @@ class AudioConsumer(AsyncWebsocketConsumer):
                         self.dg_task.cancel()
                 elif mode == 'start_mic':
                     logger.info("Starting Device mic")
-                    #self.dg_task = asyncio.create_task(FluxService.deepgram_processor(ws=self))
-                    print(self.dg_task)
+                    logger.info("step2 starting mic task")
                     self.mic_task = asyncio.create_task(self.stream_mic())
-                    print(self.mic_task)
+                    logger.info("step1 starting deepgrm task")
+                    self.dg_task = asyncio.create_task(FluxService.deepgram_processor(ws=self))
+                    
                     
                 elif mode == 'stop_mic':
-                    if self.mic_task and not self.mic_task.done():
-                        self.mic_task.cancel()
+                    logger.info("stopping the mic stream")
+                    if self.mic_task:
+                        try:
+                            self.mic_task.cancel()
+                            print("done")
+                            
+                        except Exception as e:
+                            print(e)
                     if self.dg_task:
                         self.dg_task.cancel()
+                    await self.hear.close()
                     print("stopped mic service")
                 else:
                     logger.warning(f" Unknown command: {mode}")
@@ -137,49 +146,54 @@ class AudioConsumer(AsyncWebsocketConsumer):
     async def stream_mic(self):
         try:
             print(self.dg_task)
+            logger.info("step 2.1 ")
             logger.info("===In mic stream,stream starting===")
-            print("===In mic stream,stream starting===")
-            async for chunk in Hear.stream_chunk():
-                print(chunk)
+            
+            async for chunk in self.hear.stream_chunk(ws=self):
                 try:
-                    #print("chunk",chunk[0])
-                    self.audio_queue.put_nowait(chunk)
-                    self.chunks_sent += 1
-                    logger.info(self.dg_task)
-                    # print(self.dg_task)
-                    #print("done")
+                     logger.info("********************************")
+                    # logger.info("Inside the mic task loop")
+                    # logger.info(f"queue_size= {self.audio_queue.qsize()}")
+                    # self.audio_queue.put_nowait(chunk)
+                    # self.chunks_sent += 1
+                    # logger.info(f"queue_size= {self.audio_queue.qsize()}")
+                    # logger.info("********************************")
+                    # # asyncio.sleep(1)
+                    # # print(self.dg_task)
+                    # #print("done")
                 except asyncio.QueueFull:
                     self.audio_queue.get_nowait()
                     self.audio_queue.put_nowait(chunk)
+            logger.info("loop ended")
         except Exception as e:
             print(f"Caught: {e}")
             logger.error(f"MIc Stream error: {e}")
 
                 
     async def stream_bbc(self):
-        while True:
-            print("bbc task")
-            await asyncio.sleep(1)
-        # try:
-        #     logger.info(f"====IN stream_bbc(),stream starting === ")
-        #     print("starting your stream")
-        #     async for chunk in StreamingService.stream_chunks(BBC_URL):
-        #         #The async for expression is used to traverse an asynchronous iterator.
-        #         #It is an asynchronous for loop statement.
-        #         try:
-        #             #-----------------------------------------
-        #              # 1.5 Adding the captured chunks to queue
-        #             self.audio_queue.put_nowait(chunk)
-        #             self.chunks_sent += 1
-        #             print("stuck")
-        #         except asyncio.QueueFull:
-        #             self.audio_queue.get_nowait()
-        #             self.audio_queue.put_nowait(chunk)
-        # except asyncio.CancelledError:
-        #     logger.info("BBC Stream task cancelled.")
-        # except Exception as e:
-        #     print(f"Caught: {e}")
-        #     logger.error(f"Stream error: {e}")
+        # while True:
+        #     print("bbc task")
+        #     await asyncio.sleep(1)
+        try:
+            logger.info(f"====IN stream_bbc(),stream starting === ")
+            print("starting your stream")
+            async for chunk in StreamingService.stream_chunks(BBC_URL):
+                #The async for expression is used to traverse an asynchronous iterator.
+                #It is an asynchronous for loop statement.
+                try:
+                    #-----------------------------------------
+                     # 1.5 Adding the captured chunks to queue
+                    self.audio_queue.put_nowait(chunk)
+                    self.chunks_sent += 1
+                    # print("stuck")
+                except asyncio.QueueFull:
+                    self.audio_queue.get_nowait()
+                    self.audio_queue.put_nowait(chunk)
+        except asyncio.CancelledError:
+            logger.info("BBC Stream task cancelled.")
+        except Exception as e:
+            print(f"Caught: {e}")
+            logger.error(f"Stream error: {e}")
 
     async def disconnect(self, close_code):
         logger.info(f"[DISCONNECT] Code: {close_code}")

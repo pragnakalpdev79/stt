@@ -50,58 +50,67 @@ class FluxService:
     # #-----------------------------------------
     # # 1.2 Intiating deepgram connection and waiting for chunks from the queue
     async def deepgram_processor(ws):
-        while True:
-            print("dg task")
-            await asyncio.sleep(1)
-        # try:
-        #     client  = AsyncDeepgramClient(api_key=os.getenv('DEEPGRAM_API_KEY'))
-        #     options = {
-        #         "model":       "flux-general-en",
-        #         "encoding":    "linear16",
-        #         "sample_rate": RATE,
-        #         "eot_threshold": 0.7,
-        #     }
-        #     ws.done = asyncio.Event()
+        logger.info("step1.1 in the deepgram task function")
+        # while True:
+        #     logger.info("=======================================")
+        #     #print("dg task")
+        #     logger.info(f"queue_size= {ws.audio_queue.qsize()}")
+        #     logger.info("waiting for chunk from mic to be added in queue")
+        #     chunk = await ws.audio_queue.get()
+        #     logger.info(f"queue_size= {ws.audio_queue.qsize()}")
+        #     logger.info("=======================================")
+        #     # asyncio.sleep(1)
+        #     # if chunk:    
+        #     #     print(chunk)
+        try:
+            client  = AsyncDeepgramClient(api_key=os.getenv('DEEPGRAM_API_KEY'))
+            options = {
+                "model":       "flux-general-en",
+                "encoding":    "linear16",
+                "sample_rate": RATE,
+                "eot_threshold": 0.7,
+            }
+            ws.done = asyncio.Event()
 
-        #     async with client.listen.v2.connect(**options) as connection:
-        #         connection.on(EventType.MESSAGE,FluxService.on_message)
-        #         connection.on(EventType.ERROR,   FluxService.on_error)
+            async with client.listen.v2.connect(**options) as connection:
+                connection.on(EventType.MESSAGE,FluxService.on_message)
+                connection.on(EventType.ERROR,   FluxService.on_error)
 
-        #         listen_task = asyncio.create_task(connection.start_listening())
-
-
-        #         logger.info("Deepgram Flux connection established.")
-
-        #         print("Deepgram Flux connection established.")
-        #         time.sleep(2)
-        #         while True:
-        #             chunk = await ws.audio_queue.get()
-        #              # 1.5 This awaits the chunk and then sends it to deepgram
-        #             if chunk is None:
-        #                 print("breaking")
-        #                 break
-        #             # if chunk:
-        #             #     print("got the chunk",chunk[0:10]) 
-        #             print("sending chunk to deepgram")
-        #             await connection.send_media(chunk)
-        #             await asyncio.sleep(0)
-        #             ws.audio_queue.task_done()
-        #         listen_task.cancel()
+                listen_task = asyncio.create_task(connection.start_listening())
 
 
-        # except asyncio.CancelledError:
-        #     logger.info("Processor task cancelled.")
-        #     print(" Processor task cancelled.")
+                logger.info("Deepgram Flux connection established.")
 
-        # except Exception as e:
-        #     logger.error(f"DG Error: {e}")
-        #     print(f"DG Error: {e}")
+                print("Deepgram Flux connection established.")
+                time.sleep(2)
+                while True:
+                    chunk = await ws.audio_queue.get()
+                    #print(type(chunk))
+                     # 1.5 This awaits the chunk and then sends it to deepgram
+                    if chunk is None:
+                        print("breaking")
+                        break
+                    # if chunk:
+                    #     print("got the chunk",chunk[0:10]) 
+                    #print("sending chunk to deepgram")
+                    await connection.send_media(chunk)
+                    await asyncio.sleep(0)
+                    ws.audio_queue.task_done()
+                listen_task.cancel()
+
+
+        except asyncio.CancelledError:
+            logger.info("Processor task cancelled.")
+            print(" Processor task cancelled.")
+
+        except Exception as e:
+            logger.error(f"DG Error: {e}")
+            print(f"DG Error: {e}")
 #    #=========================================================================
 #    # Deepgram Event Callbacks
 #    #=========================================================================
     async def on_message(message: ListenV2Response) -> None:
-        print("received")
-        print(message)
+        #print("received")
         msg_type = getattr(message,"type",'Unknown')
         #print(f"\033[2J Recieved {msg_type} event ")       
         sentence = getattr(message,'transcript',None)
@@ -114,6 +123,7 @@ class FluxService:
             color = get_confidence_color(i.get('confidence'))
             word = i.get('word')
             print(f"{color} {word} {Colors.RESET}",end='')
+        print(message)
         print("\n")
         asyncio.sleep(5)
 
