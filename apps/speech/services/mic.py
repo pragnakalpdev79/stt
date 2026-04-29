@@ -6,6 +6,7 @@ from matplotlib.animation import FuncAnimation
 import time
 import asyncio
 
+
 import ctypes
 libc = ctypes.cdll.LoadLibrary('libc.so.6')
 SYS_gettid = 186
@@ -25,6 +26,7 @@ class Hear:
     audio_queue = asyncio.Queue(maxsize=MAX_QUEUE_DEPTH)
 
 
+
     def callback(in_data,frame_count,time_info,status):
         # print("===============================================")
         # print("in callback")
@@ -34,6 +36,7 @@ class Hear:
         # INCHUNK = in_data
         # asyncio.sleep(5)
         #print("new",libc.syscall(SYS_gettid))
+    
         global wsqueue
         #print(wsqueue)
         try:
@@ -49,10 +52,8 @@ class Hear:
         chunk = CHUNK_FRAMES
         rate = RATE
         self.p = pyaudio.PyAudio()
-        print(self)
         self.q = ws.audio_queue 
-        print(self.q)
-
+        
         try:
             self.stream = self.p.open(
             format=pyaudio.paInt16,
@@ -60,16 +61,12 @@ class Hear:
             rate=rate,
             input=True,
             frames_per_buffer=chunk,
-            #input_device_index=4,
+            input_device_index=4,
             stream_callback=Hear.callback
             )
             logger.info("stream object intiated")
-            #self.stream.start_stream()
-            logger.info("while loop in mic service starting")
-            print(self.stream)
             global wsqueue
             wsqueue = ws.audio_queue
-            print(wsqueue)
             self.stream.start_stream()
             if not self.stream.is_active():
                 print("stopped")
@@ -80,7 +77,10 @@ class Hear:
             print(f"Caught exception in mic: {e}")
             logger.error(f"============== Error while streaming from bbc: {e} ============== ")
 
-    
+    async def mic_stream():
+        pass
+            
+                 
         
     async def stream_stop(self):
         logger.info(locals())

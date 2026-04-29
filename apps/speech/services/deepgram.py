@@ -3,7 +3,9 @@ import os
 import asyncio
 import logging
 import time
-
+from matplotlib import pyplot as plt
+from matplotlib.animation import FuncAnimation
+import numpy as np
 
 
 logger = logging.getLogger('main')
@@ -78,12 +80,22 @@ class FluxService:
 
                 listen_task = asyncio.create_task(connection.start_listening())
 
+                # fig,ax = plt.subplots()
+                # x = np.arange(0,1*CHUNK_FRAMES,1)
+                # line, = ax.plot(x,np.zeros(CHUNK_FRAMES),lw=2)
+                # ax.set_ylim([-4000,4000])
+                # ax.set_xlim(0,CHUNK_FRAMES)
+
+                # plt.ion()
+                # plt.show(block=False)
+
 
                 logger.info("Deepgram Flux connection established.")
 
                 print("Deepgram Flux connection established.")
-                time.sleep(2)
+                #asyncio.sleep(2)
                 while True:
+
                     chunk = await ws.audio_queue.get()
                     #print(type(chunk))
                      # 1.5 This awaits the chunk and then sends it to deepgram
@@ -93,8 +105,17 @@ class FluxService:
                     # if chunk:
                     #     print("got the chunk",chunk[0:10]) 
                     #print("sending chunk to deepgram")
+                    
+                    audio_data = np.frombuffer(chunk,dtype=np.int16)
+                    #print(audio_data)
+                    # line.set_ydata(audio_data)
+                    # fig.canvas.draw_idle()
+                    # fig.canvas.flush_events()
+
+                    #print("sending the chunk")
                     await connection.send_media(chunk)
-                    await asyncio.sleep(0)
+                    #print("chunk sent")
+                    # await asyncio.sleep(0)
                     ws.audio_queue.task_done()
                 listen_task.cancel()
 
@@ -123,9 +144,9 @@ class FluxService:
             color = get_confidence_color(i.get('confidence'))
             word = i.get('word')
             print(f"{color} {word} {Colors.RESET}",end='')
-        print(message)
+        #print(message)
         print("\n")
-        asyncio.sleep(5)
+        #asyncio.sleep(5)
 
     async def on_error(error, **kwargs):
         print(f"DG Error: {error}")
